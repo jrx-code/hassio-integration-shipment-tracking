@@ -63,7 +63,7 @@ def ready_attrs(groups: list[dict]) -> list[dict]:
                 # App-to-app sharing state, per group leader.
                 "wlasciciel": rep.get("ownership"),
                 "udostepniona_do": [
-                    s.get("name") for s in rep.get("shared_to") or []
+                    masked_name(s.get("name")) for s in rep.get("shared_to") or []
                 ],
                 "mozna_udostepnic": bool(rep.get("can_share")),
                 # Newest InPost events[] title/description (issue #3).

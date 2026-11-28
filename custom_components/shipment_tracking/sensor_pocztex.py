@@ -13,7 +13,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     CARRIER_POCZTEX,
-    CONF_ALIAS,
     CONF_ARCHIVE_LIMIT,
     CONF_EMAIL,
     DEFAULT_ARCHIVE_LIMIT,
@@ -21,6 +20,7 @@ from .const import (
 )
 from .coordinator_pocztex import PocztexCoordinator
 from .logos import logo_url
+from .share import pocztex_title
 
 
 async def async_setup_pocztex_sensors(
@@ -53,11 +53,11 @@ class PocztexActiveSensor(CoordinatorEntity[PocztexCoordinator], SensorEntity):
     def __init__(self, coordinator: PocztexCoordinator) -> None:
         super().__init__(coordinator)
         email = coordinator.entry.data.get(CONF_EMAIL, coordinator.entry.entry_id)
-        alias = coordinator.entry.data.get(CONF_ALIAS) or email
         self._attr_unique_id = f"pocztex_{email}_active"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"pocztex_{email}")},
-            name=f"Pocztex — {alias}",
+            # Never the e-mail: the device name is in every friendly_name.
+            name=pocztex_title(coordinator.entry.data),
             manufacturer="Poczta Polska",
             model="Przesyłki",
         )

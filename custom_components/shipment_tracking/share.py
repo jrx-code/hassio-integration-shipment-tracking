@@ -61,13 +61,15 @@ def configured_aliases(hass: HomeAssistant) -> dict[str, str]:
 
     Lets a parcel shared by another household account be labelled with the name
     used in Home Assistant, instead of whatever (often nothing) InPost stores.
+    The value goes into entity state (``od`` in ``udostepnione[]``), so it is
+    built with display_alias(): an alias that is the number is masked here as
+    everywhere else.
     """
     out: dict[str, str] = {}
     for e in _inpost_entries(hass):
         phone = e.data.get(CONF_PHONE)
-        alias = e.data.get(CONF_ALIAS)
-        if phone and alias:
-            out[str(phone)] = alias
+        if phone and e.data.get(CONF_ALIAS):
+            out[str(phone)] = display_alias(e.data, e.entry_id)
     return out
 
 
@@ -95,14 +97,27 @@ def display_alias(data, fallback: str) -> str:
     """Account name for device names, titles and attributes.
 
     The alias is optional for some carriers and older entries stored the
-    number itself as the alias. Neither may reach entity state, so an alias
-    that is the number, or no alias, becomes the last three digits.
+    number itself as the alias, or (Pocztex) the account e-mail. None of them
+    may reach entity state, so an alias that is the number or an e-mail
+    address, or no alias, becomes the last three digits of the number, or
+    ``fallback`` when the account has no number.
     """
     alias = str(data.get(CONF_ALIAS) or "")
     phone = str(data.get(CONF_PHONE) or "")
-    if alias and not (phone and _shows_number(alias, phone)) and not _is_number(alias):
+    if (
+        alias
+        and not (phone and _shows_number(alias, phone))
+        and not _is_number(alias)
+        and not _is_email(alias)
+    ):
         return alias
     return f"…{phone[-3:]}" if phone else fallback
+
+
+def pocztex_title(data) -> str:
+    """Entry title and device name of a Pocztex account, never its e-mail."""
+    alias = display_alias(data, "")
+    return f"Pocztex — {alias}" if alias else "Pocztex"
 
 
 def peer_alias(entry: ConfigEntry) -> str:
@@ -207,6 +222,12 @@ def _is_number(name: str) -> bool:
     s = str(name)
     digits = sum(c.isdigit() for c in s)
     return digits >= 6 and all(c.isdigit() or c in " +-()." for c in s)
+
+
+def _is_email(name: str) -> bool:
+    """True when ``name`` looks like an e-mail address."""
+    s = str(name).strip()
+    return "@" in s and "." in s.rsplit("@", 1)[-1]
 
 
 def _shows_number(name: str, phone: str) -> bool:

@@ -83,7 +83,7 @@ from .const import (
     DEFAULT_UNSENT_DAYS,
     DOMAIN,
 )
-from .share import display_alias
+from .share import display_alias, pocztex_title
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -582,7 +582,7 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
                     self._abort_if_unique_id_configured()
                 data = {
                     CONF_CARRIER: CARRIER_POCZTEX,
-                    CONF_ALIAS: self._alias or self._email,
+                    CONF_ALIAS: self._alias,
                     CONF_EMAIL: self._email,
                     CONF_PASSWORD: password,
                     CONF_REFRESH_TOKEN: refresh_token,
@@ -590,7 +590,7 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
                 if self._reauth_entry is not None:
                     return self.async_update_reload_and_abort(self._reauth_entry, data=data)
                 return self.async_create_entry(
-                    title=f"Pocztex — {self._alias or self._email}", data=data
+                    title=pocztex_title(data), data=data
                 )
 
         return self.async_show_form(

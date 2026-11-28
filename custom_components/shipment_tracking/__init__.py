@@ -31,7 +31,7 @@ from .coordinator_pocztex import PocztexCoordinator
 from .logos import async_register as async_register_logos
 from .services_dpd import async_register_dpd_services
 from .services_inpost import async_register_inpost_services
-from .share import auto_share_unique_id, peer_entries, share_unique_id
+from .share import auto_share_unique_id, peer_entries, pocztex_title, share_unique_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +78,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShipmentConfigEntry) -> 
     elif carrier == CARRIER_FEDEX:
         coordinator = FedexCoordinator(hass, entry)
     elif carrier == CARRIER_POCZTEX:
+        # Entries made before 2.15.2 stored the account e-mail as alias and title.
+        if entry.title != (title := pocztex_title(entry.data)):
+            hass.config_entries.async_update_entry(entry, title=title)
         coordinator = PocztexCoordinator(hass, entry)
     elif carrier == CARRIER_DHL:
         coordinator = DhlCoordinator(hass, entry)

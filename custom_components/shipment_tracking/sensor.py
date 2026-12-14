@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ShipmentConfigEntry, carrier_of
+from .api_gls import CARRIER_GLS
 from .carriers_orlen_account import CARRIER_ORLEN_ACCOUNT
 from .carriers_orlen_allegro import CARRIER_ALLEGRO_ONE, CARRIER_ORLEN
 from .const import (
@@ -38,7 +39,7 @@ from .entity import (
     unsent_attrs,
 )
 from .logos import logo_url
-from .sensor_allegro_one import async_setup_allegro_one_sensors
+from .sensor_allegro_one import GlsActiveSensor, async_setup_allegro_one_sensors
 from .sensor_dhl import async_setup_dhl_sensors
 from .sensor_dpd import async_setup_dpd_sensors
 from .sensor_fedex import async_setup_fedex_sensors
@@ -70,6 +71,9 @@ async def async_setup_entry(
         return
     if carrier_of(entry) == CARRIER_DHL:
         await async_setup_dhl_sensors(hass, entry, async_add_entities)
+        return
+    if carrier_of(entry) == CARRIER_GLS:
+        async_add_entities([GlsActiveSensor(entry.runtime_data)])
         return
     if carrier_of(entry) == CARRIER_ORLEN:
         await async_setup_orlen_sensors(hass, entry, async_add_entities)

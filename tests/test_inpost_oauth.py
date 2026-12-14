@@ -290,3 +290,22 @@ def test_network_failure_is_an_inpost_error(monkeypatch, exc):
     monkeypatch.setattr(api.urllib.request, "urlopen", boom)
     with pytest.raises(api.InPostError):
         api.InPostApi("https://api.example", "ua").exchange_code("code", "verifier")
+
+
+@pytest.mark.parametrize("reply", [[], None, "html", {"access_token": [], "refresh_token": "r"},
+                                  {"access_token": "secret", "refresh_token": "r", "expires_in": "NaN"}])
+def test_bad_token_data_is_a_sanitized_carrier_error(reply):
+    with pytest.raises(api.InPostError) as error:
+        _Api((200, reply)).exchange_code("code", "verifier")
+    assert "secret" not in str(error.value)
+
+@pytest.mark.parametrize("reply", [{}, {"raw": "<html>"}, {"error": "temporarily_unavailable"}])
+def test_proxy_denial_does_not_invalidate_refresh_token(reply):
+    with pytest.raises(api.InPostError):
+        _Api((403, reply)).refresh("r")
+
+
+@pytest.mark.parametrize("lifetime", [True, [], {}, ""])
+def test_invalid_lifetime_types(lifetime):
+    with pytest.raises(api.InPostError):
+        _Api(_ok(expires_in=lifetime)).refresh("r")

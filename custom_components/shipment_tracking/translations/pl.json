@@ -118,6 +118,13 @@
         "data": {
           "client_secret": "Client secret aplikacji ORLEN Paczka"
         }
+      },
+      "gls": {
+        "title": "GLS Polska",
+        "description": "Dodaj numery przesyłek GLS w opcjach integracji.",
+        "data": {
+          "alias": "Nazwa (alias, opcjonalnie)"
+        }
       }
     },
     "error": {

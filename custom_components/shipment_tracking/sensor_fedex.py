@@ -40,6 +40,8 @@ def _row(p: dict) -> dict:
         "nadawca_miasto": p.get("sender_city"),
         "nadawca_kraj": p.get("sender_country"),
         "usluga": p.get("service"),
+        "okno_doreczenia_od": p.get("estimated_start"),
+        "okno_doreczenia_do": p.get("estimated_end"),
     }
 
 

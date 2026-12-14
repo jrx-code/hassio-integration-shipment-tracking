@@ -17,6 +17,7 @@ import base64
 import hashlib
 import json
 import logging
+import math
 import secrets
 import ssl
 import threading
@@ -381,7 +382,7 @@ class InPostApi:
                 except json.JSONDecodeError as err:
                     # A 200 that is not JSON: a proxy or bot-protection page.
                     raise InPostError(
-                        f"{req.full_url.split('?', 1)[0]}: HTTP {r.status} non-JSON body: {body[:200]!r}"
+                        f"{req.full_url.split('?', 1)[0]}: HTTP {r.status} non-JSON body"
                     ) from err
         except urllib.error.HTTPError as e:
             body = e.read().decode(errors="replace") or "{}"
@@ -445,18 +446,27 @@ class InPostApi:
     # ---------------- auth (OAuth2 + PKCE) ----------------
     def _token_request(self, form: dict) -> Tokens:
         st, _h, d = self._post_form(OAUTH_TOKEN_PATH, form)
-        if st in (400, 401, 403, 404):
-            # invalid_grant: code or refresh token used up, expired or revoked.
-            raise ReauthRequired(f"token endpoint HTTP {st} {d}")
+        if st in (400, 401, 403, 404) and isinstance(d, dict) and d.get("error") in ("invalid_grant", "invalid_token"):
+            raise ReauthRequired(f"token endpoint HTTP {st}")
         if st != 200:
-            raise InPostError(f"token endpoint HTTP {st} {d}")
-        if not d.get("access_token") or not d.get("refresh_token"):
-            raise ReauthRequired(f"token response without tokens: {sorted(d)}")
-        return Tokens(
-            access=d["access_token"],
-            refresh=d["refresh_token"],
-            expires_at=time.time() + float(d.get("expires_in") or 0),
-        )
+            raise InPostError(f"token endpoint HTTP {st}")
+        if not isinstance(d, dict):
+            raise InPostError("token endpoint returned an unexpected response")
+        access, refresh = d.get("access_token"), d.get("refresh_token")
+        if any(value is not None and not isinstance(value, str) for value in (access, refresh)):
+            raise InPostError("token endpoint returned invalid credentials")
+        if not all(value and value.strip() for value in (access, refresh)):
+            raise ReauthRequired("token endpoint returned incomplete credentials")
+        try:
+            raw_lifetime = d.get("expires_in", 0)
+            if isinstance(raw_lifetime, bool) or not isinstance(raw_lifetime, (str, float, int)):
+                raise ValueError
+            lifetime = float(raw_lifetime)
+        except (ValueError, TypeError, OverflowError) as err:
+            raise InPostError("token endpoint returned an invalid lifetime") from err
+        if not math.isfinite(lifetime) or lifetime < 0:
+            raise InPostError("token endpoint returned an invalid lifetime")
+        return Tokens(access=access, refresh=refresh, expires_at=time.time() + lifetime)
 
     def exchange_code(self, code: str, verifier: str) -> Tokens:
         """Trade the authorization code from the callback URL for tokens."""

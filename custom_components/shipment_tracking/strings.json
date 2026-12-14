@@ -118,6 +118,13 @@
         "data": {
           "client_secret": "ORLEN Paczka app client secret"
         }
+      },
+      "gls": {
+        "title": "GLS Poland",
+        "description": "Add GLS parcel numbers in the integration options.",
+        "data": {
+          "alias": "Name (alias, optional)"
+        }
       }
     },
     "error": {

@@ -8,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .api_gls import CARRIER_GLS
 from .carriers_orlen_account import CARRIER_ORLEN_ACCOUNT
 from .carriers_orlen_allegro import CARRIER_ALLEGRO_ONE, CARRIER_ORLEN
 from .const import (
@@ -25,6 +26,7 @@ from .coordinator_allegro_one import AllegroOneCoordinator
 from .coordinator_dhl import DhlCoordinator
 from .coordinator_dpd import DpdCoordinator
 from .coordinator_fedex import FedexCoordinator
+from .coordinator_gls import GlsCoordinator
 from .coordinator_orlen import OrlenCoordinator
 from .coordinator_orlen_account import OrlenAccountCoordinator
 from .coordinator_pocztex import PocztexCoordinator
@@ -45,6 +47,7 @@ PLATFORMS_BY_CARRIER: dict[str, list[Platform]] = {
     CARRIER_FEDEX: [Platform.SENSOR],
     CARRIER_POCZTEX: [Platform.SENSOR],
     CARRIER_DHL: [Platform.SENSOR],
+    CARRIER_GLS: [Platform.SENSOR],
     CARRIER_ORLEN: [Platform.SENSOR],
     CARRIER_ORLEN_ACCOUNT: [Platform.SENSOR],
     CARRIER_ALLEGRO_ONE: [Platform.SENSOR],
@@ -70,6 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShipmentConfigEntry) -> 
         | DhlCoordinator
         | OrlenCoordinator
         | OrlenAccountCoordinator
+        | GlsCoordinator
         | AllegroOneCoordinator
     )
     if carrier == CARRIER_DPD:
@@ -84,6 +88,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShipmentConfigEntry) -> 
         coordinator = PocztexCoordinator(hass, entry)
     elif carrier == CARRIER_DHL:
         coordinator = DhlCoordinator(hass, entry)
+    elif carrier == CARRIER_GLS:
+        coordinator = GlsCoordinator(hass, entry)
     elif carrier == CARRIER_ORLEN:
         coordinator = OrlenCoordinator(hass, entry)
     elif carrier == CARRIER_ORLEN_ACCOUNT:

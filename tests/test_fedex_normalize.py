@@ -123,3 +123,16 @@ def test_normalize_parcel_from_real_sandbox_response():
 
 def test_normalize_parcel_missing_track_results_returns_none():
     assert _coord.normalize_parcel({"trackingNumber": "000", "trackResults": []}) is None
+
+
+def test_estimated_window_uses_carrier_dates_only():
+    result = {"trackResults": [{"estimatedDeliveryTimeWindow": {"window": {
+        "begins": "2026-12-14T08:00:00+01:00", "ends": "2026-12-14T12:00:00+01:00"
+    }}}]}
+    parsed = _coord.normalize_parcel(result)
+    assert parsed["estimated_start"] == "2026-12-14T08:00:00+01:00"
+    assert parsed["estimated_end"] == "2026-12-14T12:00:00+01:00"
+    for window in (None, {}, {"begins": "bad", "ends": "bad"},
+                   {"begins": "2026-12-15T10:00:00", "ends": "2026-12-14T11:00:00"}):
+        result["trackResults"][0]["estimatedDeliveryTimeWindow"] = {"window": window}
+        assert _coord.normalize_parcel(result)["estimated_start"] is None

@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/github/license/jrx-code/hassio-integration-shipment-tracking?style=flat-square&color=FFCD00)
 ![Made in Poland](https://img.shields.io/badge/made_in-🇵🇱_Poland-white?style=flat-square)
 
-**Track your parcels natively in Home Assistant (InPost, DPD, FedEx, Pocztex, DHL, Orlen Paczka and Allegro One): ready-to-pickup, in-transit and archive, as first-class entities.**
+**Track your parcels natively in Home Assistant (InPost, DPD, FedEx, Pocztex, DHL, GLS Poland, Orlen Paczka and Allegro One): ready-to-pickup, in-transit and archive, as first-class entities.**
 
 </div>
 
@@ -255,6 +255,12 @@ stopped showing; see [Entities](#-entities) above) and the number of days after 
 parcel that was never sent moves to **Utworzone i nienadane** (default 7, 0 = never; the
 creation date comes from InPost's public ShipX tracking).
 
+### GLS Poland and carrier estimates
+
+Choose **GLS Poland**, name the entry, and add your parcel numbers or Track IDs in its options. The integration uses GLS Poland's public tracking service by number. Its sensor shows the text returned by GLS and lists completed parcels separately. Account-based discovery is still tracked in [#6](https://github.com/jrx-code/hassio-integration-shipment-tracking/issues/6).
+
+FedEx in-transit rows now expose `okno_doreczenia_od` and `okno_doreczenia_do` when FedEx supplies both ends of a valid estimated delivery window. Each timestamp retains the carrier's original offset, if supplied. Availability varies by destination and service. [FedEx tracking reference](https://developer.fedex.com/api/en-us/catalog/track/v1/docs.html).
+
 ## 🔧 Under the hood
 
 - **InPost OAuth2 + PKCE** (`client_id=inpost-mobile`): browser sign-in on `account.inpost-group.com` (Cloudflare Turnstile), code and refresh at `POST /global/oauth2/token` on the mobile API host. The access token is cached until shortly before it expires; a rotated refresh token is written back to the entry. The legacy SMS endpoints (`/v1/account`, `/v1/authenticate`) answer 404 since 2026-10-12.
@@ -277,7 +283,7 @@ creation date comes from InPost's public ShipX tracking).
 ## 🚧 Roadmap
 
 Next carriers, in order: **UPS**, **DHL by number** (official *Shipment Tracking - Unified*
-API) and **GLS** ([#6](https://github.com/jrx-code/hassio-integration-shipment-tracking/issues/6)),
+API) and **GLS account-based discovery** ([#6](https://github.com/jrx-code/hassio-integration-shipment-tracking/issues/6)),
 then an optional aggregator for cross-border parcels (AliExpress, Temu, Shein). Why these,
 the sources, and what was ruled out (Amazon, Vinted Go, Packeta, Cainiao lockers, X-press):
 [`docs/CARRIER_ROADMAP.md`](docs/CARRIER_ROADMAP.md). Delivery windows on the sensors:

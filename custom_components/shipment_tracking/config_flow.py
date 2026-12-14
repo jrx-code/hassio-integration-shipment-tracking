@@ -33,6 +33,7 @@ from .api import (
 from .api_dhl import DhlApi, DhlAuthError, DhlError
 from .api_dpd import DpdApi, DpdError, normalize_phone
 from .api_fedex import FedexApi, FedexError
+from .api_gls import CARRIER_GLS
 from .api_orlen_account import (
     OrlenAccountApi,
     OrlenAccountClientSecretError,
@@ -132,6 +133,8 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
             self._carrier = user_input[CONF_CARRIER]
             if self._carrier == CARRIER_DPD:
                 return await self.async_step_dpd()
+            if self._carrier == CARRIER_GLS:
+                return await self.async_step_gls()
             if self._carrier == CARRIER_FEDEX:
                 return await self.async_step_fedex()
             if self._carrier == CARRIER_POCZTEX:
@@ -158,6 +161,7 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
                             # Kept out of const.CARRIERS on purpose: both are
                             # track-by-number, see carriers_orlen_allegro.py.
                             + [
+                                {"value": CARRIER_GLS, "label": "GLS Poland"},
                                 {"value": CARRIER_ORLEN, "label": CARRIER_LABEL_ORLEN},
                                 {"value": CARRIER_ORLEN_ACCOUNT, "label": CARRIER_LABEL_ORLEN_ACCOUNT},
                                 {"value": CARRIER_ALLEGRO_ONE, "label": CARRIER_LABEL_ALLEGRO_ONE},
@@ -199,8 +203,7 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
                 code = self._login.extract_code(user_input["callback_url"])
             except ValueError as err:
                 if str(err) == "inpost_error":
-                    _LOGGER.warning("InPost sign-in ended with an error: %s",
-                                    user_input["callback_url"].split("?", 1)[-1])
+                    _LOGGER.warning("InPost sign-in ended with a carrier error")
                 errors["base"] = {
                     "sms": "paste_url_not_code",
                     "state": "stale_login",
@@ -492,7 +495,7 @@ class ShipmentConfigFlow(OrlenAllegroOneFlowMixin, ConfigFlow, domain=DOMAIN):
         """
         errors: dict[str, str] = {}
         if user_input is not None:
-            self._alias = user_input[CONF_ALIAS].strip()
+            self._alias = (user_input.get(CONF_ALIAS) or "").strip()
             client_id = user_input[CONF_CLIENT_ID].strip()
             client_secret = user_input[CONF_CLIENT_SECRET].strip()
             account_number = user_input.get(CONF_ACCOUNT_NUMBER, "").strip()
@@ -764,7 +767,7 @@ class ShipmentOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         carrier = self.config_entry.data.get(CONF_CARRIER)
-        needs_numbers = carrier in (CARRIER_FEDEX, CARRIER_ORLEN, CARRIER_ALLEGRO_ONE)
+        needs_numbers = carrier in (CARRIER_FEDEX, CARRIER_ORLEN, CARRIER_ALLEGRO_ONE, CARRIER_GLS)
         needs_ignore_list = carrier == CARRIER_INPOST
         if user_input is not None:
             data = dict(user_input)

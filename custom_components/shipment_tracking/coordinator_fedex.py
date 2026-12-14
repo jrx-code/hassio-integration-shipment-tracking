@@ -8,7 +8,7 @@ configured means nothing to track yet, not an error.
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -29,6 +29,22 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _estimated_window(tracked: dict) -> tuple[str | None, str | None]:
+    estimate = tracked.get("estimatedDeliveryTimeWindow")
+    window = estimate.get("window") if isinstance(estimate, dict) else None
+    if not isinstance(window, dict):
+        return None, None
+    start, end = window.get("begins"), window.get("ends")
+    if not all(isinstance(value, str) and "T" in value for value in (start, end)):
+        return None, None
+    try:
+        if datetime.fromisoformat(start) <= datetime.fromisoformat(end):
+            return start, end
+    except (ValueError, TypeError):
+        pass
+    return None, None
 
 
 def normalize_parcel(result: dict) -> dict | None:
@@ -53,6 +69,7 @@ def normalize_parcel(result: dict) -> dict | None:
     ship_addr = (r.get("shipperInformation") or {}).get("address") or {}
     recv_addr = (r.get("recipientInformation") or {}).get("address") or {}
     service = r.get("serviceDetail") or {}
+    start, end = _estimated_window(r)
     return {
         "number": (r.get("trackingNumberInfo") or {}).get("trackingNumber")
         or result.get("trackingNumber"),
@@ -65,6 +82,8 @@ def normalize_parcel(result: dict) -> dict | None:
         "sender_country": ship_addr.get("countryCode"),
         "recipient_city": recv_addr.get("city"),
         "service": service.get("description"),
+        "estimated_start": start,
+        "estimated_end": end,
         "history": history,
     }
 
